@@ -17,54 +17,51 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-public class linearAuto {
+@Autonomous
+public class linearAuto extends LinearOpMode {
 
-    @Autonomous(name = "AutoPath", group = "Autonomous")
-    public class AutoPath extends LinearOpMode {
+    private Follower follower;
 
-        private Follower follower;
+    private final PoseFactory poseFactory = PoseFactory.degrees();
 
-        private final PoseFactory poseFactory = PoseFactory.degrees();
+    private final Pose start = poseFactory.of(72, 12, 90);
+    private final Pose path = poseFactory.of(72, 132, 90);
 
-        private final Pose start = poseFactory.of(72, 12, 90);
-        private final Pose path = poseFactory.of(72, 132, 90);
+    // Autonomous routine
+    public Command autoRoutine() {
+        return sequential(
+                follow(follower, path())
+        );
+    }
 
-        // Autonomous routine
-        public Command autoRoutine() {
-            return sequential(
-                    follow(follower, path())
-            );
-        }
+    @Override
+    public void runOpMode() {
+        Scheduler.reset();
+        follower = Constants.create(hardwareMap);
+        follower.setPose(start);
+        follower.update();
 
-        @Override
-        public void runOpMode() {
-            Scheduler.reset();
-            follower = Constants.create(hardwareMap);
-            follower.setPose(start);
+        waitForStart();
+        schedule(autoRoutine());
+
+        while (opModeIsActive()) {
             follower.update();
+            Scheduler.execute();
 
-            waitForStart();
-            schedule(autoRoutine());
+            telemetry.addData("x", follower.pose().x());
+            telemetry.addData("y", follower.pose().y());
+            telemetry.addData("heading", follower.pose().heading());
 
-            while (opModeIsActive()) {
-                follower.update();
-                Scheduler.execute();
-
-                telemetry.addData("x", follower.pose().x());
-                telemetry.addData("y", follower.pose().y());
-                telemetry.addData("heading", follower.pose().heading());
-
-                if (follower.currentPath() != null) {
-                    telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
-                    telemetry.addData("Path number", follower.pathIndex());
-                }
-
-                telemetry.update();
+            if (follower.currentPath() != null) {
+                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
+                telemetry.addData("Path number", follower.pathIndex());
             }
-        }
 
-        public Path path() {
-            return Paths.line(start, path).constant(path);
+            telemetry.update();
         }
+    }
+
+    public Path path() {
+        return Paths.line(start, path).constant(path);
     }
 }
