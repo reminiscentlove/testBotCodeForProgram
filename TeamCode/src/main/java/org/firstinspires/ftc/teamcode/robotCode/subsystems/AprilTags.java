@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.robotCode.subsystems;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -15,6 +16,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 
 import java.util.List;
@@ -51,11 +53,13 @@ public class AprilTags {
     private double targetYaw     = 0;
 
     public AprilTags(HardwareMap hardwareMap) {
+        this.hardwareMap = hardwareMap; //added this
+
         initAprilTag();
-        frontLeft = hardwareMap.get(DcMotor.class, "front_left_drive");
-        frontRight = hardwareMap.get(DcMotor.class, "front_right_drive");
-        backLeft = hardwareMap.get(DcMotor.class, "back_left_drive");
-        backRight = hardwareMap.get(DcMotor.class, "back_right_drive");
+        frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
+        frontRight = hardwareMap.get(DcMotor.class, "frontRight");
+        backLeft = hardwareMap.get(DcMotor.class, "backLeft");
+        backRight = hardwareMap.get(DcMotor.class, "backRight");
 
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
         backLeft.setDirection(DcMotor.Direction.REVERSE);
@@ -63,7 +67,7 @@ public class AprilTags {
         backRight.setDirection(DcMotor.Direction.FORWARD);
     }
 
-    public void calcVals()
+    public void calcVals(String tagName)
     {
         double  drive           = 0;        // Desired forward power/speed (-1 to +1)
         double  strafe          = 0;        // Desired strafe power/speed (-1 to +1)
@@ -74,63 +78,64 @@ public class AprilTags {
         // to 'get' must match the names assigned during the robot configuration.
         // step (using the FTC Robot Controller app on the phone).
 
-        setManualExposure(6, 250);  // Use low exposure time to reduce motion blur
+        // Use low exposure time to reduce motion blur
 
-            targetFound = false;
+        targetFound = false;
 
-            // Step through the list of detected tags and look for a matching tag
-            List<AprilTagDetection> currentDetections = aprilTag.getDetections();
-            for (AprilTagDetection detection : currentDetections) {
+        // Step through the list of detected tags and look for a matching tag
+        List<AprilTagDetection> currentDetections = aprilTag.getDetections();
+        for (AprilTagDetection detection : currentDetections) {
 
-                if (detection instanceof AprilTagSingleDetection) {
-                    AprilTagSingleDetection singleDetection = (AprilTagSingleDetection) detection;
+            if (detection instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
+                if (clusterDet.metadata != null && clusterDet.metadata.name.equalsIgnoreCase(tagName)) {
+                    // Yes, we want to use this tag.
+                    targetName = clusterDet.metadata.shortName;
+                    targetID = -1;
+                    targetRange = clusterDet.ftcPose.range;
+                    targetBearing = clusterDet.ftcPose.bearing;
+                    targetYaw = clusterDet.ftcPose.yaw;
+                    targetFound = true;
+                    break;  // don't look any further.
+                }
+            } else {
+                AprilTagSingleDetection singleDetection = (AprilTagSingleDetection) detection;
 
-                    // Look to see if we have size info on this tag.
-                    if (singleDetection.metadata != null) {
-                        //  Check to see if we want to track towards this tag.
-                        if ((DESIRED_TAG_ID < 0) || (singleDetection.id == DESIRED_TAG_ID)) {
-                            // Yes, we want to use this tag.
-                            targetName    = singleDetection.metadata.name;
-                            targetID      = singleDetection.id;
-                            targetRange   = singleDetection.ftcPose.range;
-                            targetBearing = singleDetection.ftcPose.bearing;
-                            targetYaw     = singleDetection.ftcPose.yaw;
-                            targetFound = true;
-                            break;  // don't look any further.
-                        } else {
-                            // This tag is in the library, but we do not want to track it right now.
-                        }
-                    } else {
-                        // This tag is NOT in the library, so we don't have enough information to track to it.
-                    }
-                } else {
-                    AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
-
-                    if (DESIRED_CLUSTER_NAME == null || clusterDet.metadata.shortName.equals(DESIRED_CLUSTER_NAME) ) {
+                // Look to see if we have size info on this tag.
+                if (singleDetection.metadata != null) {
+                    //  Check to see if we want to track towards this tag.
+                    if ((DESIRED_TAG_ID < 0) || (singleDetection.id == DESIRED_TAG_ID)) {
                         // Yes, we want to use this tag.
-                        targetName    = clusterDet.metadata.shortName;
-                        targetID      = -1;
-                        targetRange   = clusterDet.ftcPose.range;
-                        targetBearing = clusterDet.ftcPose.bearing;
-                        targetYaw     = clusterDet.ftcPose.yaw;
+                        targetName    = singleDetection.metadata.name;
+                        targetID      = singleDetection.id;
+                        targetRange   = singleDetection.ftcPose.range;
+                        targetBearing = singleDetection.ftcPose.bearing;
+                        targetYaw     = singleDetection.ftcPose.yaw;
                         targetFound = true;
                         break;  // don't look any further.
+                    } else {
+                        // This tag is in the library, but we do not want to track it right now.
                     }
+                } else {
+                    // This tag is NOT in the library, so we don't have enough information to track to it.
                 }
             }
+        }
 
-                // Determine heading, range and Yaw (tag image rotation) error so we can use them to control the robot automatically.
-                double  rangeError      = targetRange - DESIRED_DISTANCE;
-                double  headingError    = targetBearing;
-                double  yawError        = targetYaw;
+        // Determine heading, range and Yaw (tag image rotation) error so we can use them to control the robot automatically.
+        if (targetFound) {
+            double rangeError = targetRange - DESIRED_DISTANCE;
+            double headingError = targetBearing;
+            double yawError = targetYaw;
 
-                // Use the speed and turn "gains" to calculate how we want the robot to move.
-                drive  = Range.clip(rangeError * SPEED_GAIN, -MAX_AUTO_SPEED, MAX_AUTO_SPEED);
-                turn   = Range.clip(headingError * TURN_GAIN, -MAX_AUTO_TURN, MAX_AUTO_TURN) ;
-                strafe = Range.clip(-yawError * STRAFE_GAIN, -MAX_AUTO_STRAFE, MAX_AUTO_STRAFE);
+            // Use the speed and turn "gains" to calculate how we want the robot to move.
+            drive = Range.clip(rangeError * SPEED_GAIN, -MAX_AUTO_SPEED, MAX_AUTO_SPEED);
+            turn = Range.clip(headingError * TURN_GAIN, -MAX_AUTO_TURN, MAX_AUTO_TURN);
+            strafe = Range.clip(-yawError * STRAFE_GAIN, -MAX_AUTO_STRAFE, MAX_AUTO_STRAFE);
 
             // Apply desired axes motions to the drivetrain.
             moveRobot(drive, strafe, turn);
+        }
 
     }
 
@@ -163,7 +168,7 @@ public class AprilTags {
     /**
      * Initialize the AprilTag processor.
      */
-    private void initAprilTag() {
+    public void initAprilTag() {
         // Create the AprilTag processor by using a builder.
         aprilTag = new AprilTagProcessor.Builder().build();
 
@@ -177,11 +182,13 @@ public class AprilTags {
         aprilTag.setDecimation(2);
 
         // Create the vision portal by using a builder.
+
         visionPortal = new VisionPortal.Builder()
                 .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
                 .addProcessor(aprilTag)
                 .build();
 
+        setManualExposure(6, 250);
     }
 
     private void    setManualExposure(int exposureMS, int gain) {
@@ -193,13 +200,13 @@ public class AprilTags {
 
         // Make sure camera is streaming before we try to set the exposure controls
         // Set camera controls unless we are stopping.
-            ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
-            if (exposureControl.getMode() != ExposureControl.Mode.Manual) {
-                exposureControl.setMode(ExposureControl.Mode.Manual);
-            }
-            exposureControl.setExposure((long)exposureMS, TimeUnit.MILLISECONDS);
-            GainControl gainControl = visionPortal.getCameraControl(GainControl.class);
-            gainControl.setGain(gain);
+        ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
+        if (exposureControl.getMode() != ExposureControl.Mode.Manual) {
+            exposureControl.setMode(ExposureControl.Mode.Manual);
+        }
+        exposureControl.setExposure((long)exposureMS, TimeUnit.MILLISECONDS);
+        GainControl gainControl = visionPortal.getCameraControl(GainControl.class);
+        gainControl.setGain(gain);
 
     }
 }

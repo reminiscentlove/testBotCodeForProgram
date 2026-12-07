@@ -1,8 +1,10 @@
 package org.firstinspires.ftc.teamcode.robotCode.teleOp;
 
+import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -10,111 +12,75 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robotCode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.robotCode.subsystems.FlyWheel;
 import org.firstinspires.ftc.teamcode.robotCode.subsystems.AprilTags;
-import com.pedropathing.ivy.Command;
+
+
 import com.pedropathing.ivy.Scheduler;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.repeat;
-import static com.pedropathing.ivy.groups.Groups.sequential;
-import static com.pedropathing.ivy.pedro.PedroCommands.follow;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-
 
 @TeleOp
 public class BLUE extends OpMode{
     //Variables
+    private double polSpeed = 0.7;
+    private double necSpeed = 0.7;
     private boolean autoAlign = false;
 
     //Create follower
     private Follower follower;
 
     //Motors
-    public Intake intake;
-    public FlyWheel flyWheel;
-    public AprilTags aprilTags;
+    public AprilTags aprilTag;
 
     @Override
     public void loop() {
-        //Intake
-        if (gamepad2.left_bumper) { //left bumper gets artifacts out (brings them down)
-            intake.setPower(-1);
-        } else if (gamepad2.right_bumper) { //right bumper puts them up
-            intake.setPower(1);
-        } else { //otherwise turns intake off
-            intake.setPower(0);
-        }
+        telemetry.update();
 
-        //REAL pollen code for launching
-        if (gamepad2.x) { //runs pollen flywheel
-            schedule(flyWheel.workLaunch(1,1.5,false,true));
-        }
-
-        //REAL nectar code for launching
-        if (gamepad2.b) { //runs pollen flywheel
-            schedule(flyWheel.workLaunch(1,1.5,true,false));
-        }
-
-        //FlyWheel
-//        if (gamepad2.x) { //runs pollen flywheel
-//            flyWheel.setPowerPol(1);
-//        } else { //turns off
-//            flyWheel.setPowerPol(0);
-//        }
-
-//        if (gamepad2.b) { //runs nectar flywheel
-//            flyWheel.setPowerNec(1);
-//        } else { //turns off
-//            flyWheel.setPowerNec(0);
-//        }
-
-        //Pollen code for gate
-        if (gamepad2.left_trigger >= 0.5){
-            flyWheel.openPol();
-        } else if(!flyWheel.isOpenPol){
-            flyWheel.closePol();
-        }
-
-        //Nectar code for gate
-        if (gamepad2.right_trigger >= 0.5){
-            flyWheel.openNec();
-        } else if(!flyWheel.isOpenNec){
-            flyWheel.closeNec();
-        }
-
-        //Manual code to run flywheel nectar
-        if (gamepad2.y){
-            flyWheel.setPowerNec(1.0);
-        } else if (!flyWheel.isLaunchingNec){
-            flyWheel.setPowerNec(0);
-        }
-
-        //Manual code to run flywheel pollen
-        if (gamepad2.a){
-            flyWheel.setPowerPol(1.0);
-        } else if (!flyWheel.isLaunchingPol){
-            flyWheel.setPowerPol(0);
-        }
-
-        //Decides whether to use auto-align
-        if (gamepad1.left_bumper){
+        //Auto-alignment
+        if (gamepad1.a){
             autoAlign = true;
-        } else if (gamepad1.right_bumper){
+        } else if (gamepad1.b){
             autoAlign = false;
         }
 
-        //PedroPathing drive
+        //Resets heading when pressed
+        if (gamepad1.left_bumper){
+            follower.setPose(new Pose(follower.pose().x(), follower.pose().y(), 0));
+        }
+
+        //Increments speed of pollen flywheel
+        if (gamepad2.dpadUpWasPressed() && !(polSpeed >= 1.0)) {
+            polSpeed += 0.1;
+        } else if(gamepad2.dpadDownWasPressed() && !(polSpeed <= 0.1)){
+            polSpeed -= 0.1;
+        }
+
+        //Increments speed of nectar flywheel
+        if (gamepad2.dpadRightWasPressed() && !(necSpeed >= 1.0)) {
+            necSpeed -= 0.1;
+        } else if(gamepad2.dpadLeftWasPressed() && !(necSpeed <= 0)){
+            necSpeed += 0.1;
+        }
+
+        //resets necSpeed
+        if (gamepad2.y){
+            necSpeed = 0.7;
+        } else if (gamepad2.a){ //resets polSpeed
+            polSpeed = 0.7;
+        }
+
         if (!autoAlign) {
-            DrivePowers powers = ManualDrive.fieldCentric(
-                    -gamepad1.left_stick_y,
-                    gamepad1.left_stick_x,
-                    gamepad1.right_stick_x,
+            //PedroPathing drive
+            DrivePowers powers = ManualDrive.fieldCentric( //working now
+                    Math.abs(gamepad1.left_stick_x) > 0.05 ? gamepad1.left_stick_x : 0.0, //made non-negative, then negative again swapped x and y for first two, made non neg again
+                    Math.abs(gamepad1.left_stick_y) > 0.05 ? -gamepad1.left_stick_y : 0.0,
+                    Math.abs(gamepad1.right_stick_x) > 0.05 ? gamepad1.right_stick_x : 0.0,
                     follower.pose().heading()
             );
             ManualDrive.driveOrHold(follower, powers);
-            follower.update();
         } else {
-            aprilTags.calcVals();
+            aprilTag.calcVals("RED SCORING");
         }
+        follower.update();
     }
 
     @Override
@@ -123,14 +89,19 @@ public class BLUE extends OpMode{
         Scheduler.reset();
 
         //Motor initialization
-        intake = new Intake(hardwareMap);
-        flyWheel = new FlyWheel(hardwareMap);
-        aprilTags = new AprilTags(hardwareMap);
 
+        //Follower initialization
         follower = Constants.create(hardwareMap);
+        PoseFactory p = PoseFactory.degrees();
+        Pose startPose = p.of(0, 0, 0);
+        follower.setPose(startPose);
 
-        //Runs commands
-        Scheduler.execute();
+        //AprilTags initialization
+        aprilTag = new AprilTags(hardwareMap);
+
+
+        //Runs commands; commented out for now
+//        Scheduler.execute();
     }
 
 }
