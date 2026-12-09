@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.robotCode.subsystems;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -45,7 +47,7 @@ public class AprilTags {
     private VisionPortal visionPortal;               // Used to manage the video source.
     private AprilTagProcessor aprilTag;              // Used for managing the AprilTag detection process.
 
-    private boolean targetFound  = false;    // Set to true when an AprilTag/Cluster target is detected
+    public boolean targetFound  = false;    // Set to true when an AprilTag/Cluster target is detected
     private String targetName    = "none";
     private int    targetID      = 0;
     private double targetRange   = 0;
@@ -53,9 +55,7 @@ public class AprilTags {
     private double targetYaw     = 0;
 
     public AprilTags(HardwareMap hardwareMap) {
-        this.hardwareMap = hardwareMap; //added this
-
-        initAprilTag();
+        this.hardwareMap = hardwareMap;
         frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
         frontRight = hardwareMap.get(DcMotor.class, "frontRight");
         backLeft = hardwareMap.get(DcMotor.class, "backLeft");
@@ -111,7 +111,6 @@ public class AprilTags {
                         targetRange   = singleDetection.ftcPose.range;
                         targetBearing = singleDetection.ftcPose.bearing;
                         targetYaw     = singleDetection.ftcPose.yaw;
-                        targetFound = true;
                         break;  // don't look any further.
                     } else {
                         // This tag is in the library, but we do not want to track it right now.
@@ -188,7 +187,6 @@ public class AprilTags {
                 .addProcessor(aprilTag)
                 .build();
 
-        setManualExposure(6, 250);
     }
 
     private void    setManualExposure(int exposureMS, int gain) {
@@ -200,13 +198,16 @@ public class AprilTags {
 
         // Make sure camera is streaming before we try to set the exposure controls
         // Set camera controls unless we are stopping.
-        ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
-        if (exposureControl.getMode() != ExposureControl.Mode.Manual) {
-            exposureControl.setMode(ExposureControl.Mode.Manual);
-        }
-        exposureControl.setExposure((long)exposureMS, TimeUnit.MILLISECONDS);
-        GainControl gainControl = visionPortal.getCameraControl(GainControl.class);
-        gainControl.setGain(gain);
 
+        if (visionPortal.getCameraState() == VisionPortal.CameraState.STREAMING) {
+            ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
+            if (exposureControl.getMode() != ExposureControl.Mode.Manual) {
+                exposureControl.setMode(ExposureControl.Mode.Manual);
+            }
+            exposureControl.setExposure((long) exposureMS, TimeUnit.MILLISECONDS);
+            GainControl gainControl = visionPortal.getCameraControl(GainControl.class);
+            gainControl.setGain(gain);
+
+        }
     }
 }

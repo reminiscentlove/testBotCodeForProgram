@@ -68,7 +68,7 @@ public class BLUE extends OpMode{
             polSpeed = 0.7;
         }
 
-        if (!autoAlign) {
+        if (!autoAlign || !aprilTag.targetFound) {
             //PedroPathing drive
             DrivePowers powers = ManualDrive.fieldCentric( //working now
                     Math.abs(gamepad1.left_stick_x) > 0.05 ? gamepad1.left_stick_x : 0.0, //made non-negative, then negative again swapped x and y for first two, made non neg again
@@ -98,6 +98,7 @@ public class BLUE extends OpMode{
 
         //AprilTags initialization
         aprilTag = new AprilTags(hardwareMap);
+        aprilTag.initAprilTag();
 
 
         //Runs commands; commented out for now
