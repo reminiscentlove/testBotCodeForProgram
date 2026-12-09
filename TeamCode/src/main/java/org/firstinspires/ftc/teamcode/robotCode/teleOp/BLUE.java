@@ -69,18 +69,22 @@ public class BLUE extends OpMode{
         }
 
         if (!autoAlign || !aprilTag.targetFound) {
-            //PedroPathing drive
-            DrivePowers powers = ManualDrive.fieldCentric( //working now
-                    Math.abs(gamepad1.left_stick_x) > 0.05 ? gamepad1.left_stick_x : 0.0, //made non-negative, then negative again swapped x and y for first two, made non neg again
-                    Math.abs(gamepad1.left_stick_y) > 0.05 ? -gamepad1.left_stick_y : 0.0,
-                    Math.abs(gamepad1.right_stick_x) > 0.05 ? gamepad1.right_stick_x : 0.0,
-                    follower.pose().heading()
-            );
-            ManualDrive.driveOrHold(follower, powers);
+//            //PedroPathing drive
+//            DrivePowers powers = ManualDrive.fieldCentric( //working now
+//                    Math.abs(gamepad1.left_stick_x) > 0.05 ? gamepad1.left_stick_x : 0.0, //made non-negative, then negative again swapped x and y for first two, made non neg again
+//                    Math.abs(gamepad1.left_stick_y) > 0.05 ? -gamepad1.left_stick_y : 0.0,
+//                    Math.abs(gamepad1.right_stick_x) > 0.05 ? gamepad1.right_stick_x : 0.0,
+//                    follower.pose().heading()
+//            );
+//            ManualDrive.driveOrHold(follower, powers);
         } else {
             aprilTag.calcVals("RED SCORING");
         }
         follower.update();
+
+        telemetry.addData("found target", aprilTag.targetFound);
+        telemetry.update();
+
     }
 
     @Override

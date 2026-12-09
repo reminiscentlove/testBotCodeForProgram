@@ -18,7 +18,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 
 import java.util.List;
@@ -88,7 +88,7 @@ public class AprilTags {
 
             if (detection instanceof AprilTagClusterDetection) {
                 AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
-                if (clusterDet.metadata != null && clusterDet.metadata.name.equalsIgnoreCase(tagName)) {
+                if (clusterDet.metadata != null && clusterDet.metadata.name.equalsIgnoreCase(tagName) || clusterDet.metadata.name.equalsIgnoreCase("RED AUDIENCE")) {
                     // Yes, we want to use this tag.
                     targetName = clusterDet.metadata.shortName;
                     targetID = -1;
