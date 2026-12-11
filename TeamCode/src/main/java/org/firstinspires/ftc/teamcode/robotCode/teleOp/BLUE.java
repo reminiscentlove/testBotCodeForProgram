@@ -80,6 +80,8 @@ public class BLUE extends OpMode{
         } else {
             aprilTag.calcVals("RED SCORING");
         }
+
+        aprilTag.calcVals("RED SCORING");
         follower.update();
 
         telemetry.addData("found target", aprilTag.targetFound);
